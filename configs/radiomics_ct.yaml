@@ -1,0 +1,25 @@
+# PyRadiomics settings used by the example commands.
+# Resampling is done by `ctprep` before extraction, so PyRadiomics' own
+# resampling is left off (resampledPixelSpacing: null).
+setting:
+  label: 1
+  binWidth: 25              # HU; fixed bin width as recommended by IBSI for CT
+  resampledPixelSpacing: null
+  interpolator: sitkBSpline
+  normalize: false
+  correctMask: true         # shrink the mask to the image geometry if they differ slightly
+  force2D: false
+  minimumROIDimensions: 3
+  preCrop: true
+
+imageType:
+  Original: {}
+
+featureClass:
+  firstorder: []
+  shape: []
+  glcm: []
+  glrlm: []
+  glszm: []
+  gldm: []
+  ngtdm: []

@@ -1,0 +1,13 @@
+__pycache__/
+*.egg-info/
+.pytest_cache/
+build/
+dist/
+.venv/
+# never commit imaging data or derived volumes
+data/
+out/
+*.dcm
+*.nii
+*.nii.gz
+*.nrrd
