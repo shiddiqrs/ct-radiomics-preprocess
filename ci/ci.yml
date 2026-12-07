@@ -1,0 +1,33 @@
+name: tests
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    strategy:
+      fail-fast: false
+      matrix:
+        python: ["3.10", "3.11", "3.12"]
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: ${{ matrix.python }}
+          cache: pip
+      - name: Install (builds PyRadiomics from the pinned commit)
+        run: |
+          python -m pip install --upgrade pip
+          pip install -e ".[radiomics,plot,dev]"
+      - name: Tests on the synthetic phantom (no downloads, no patient data)
+        run: pytest -v
+      - name: CLI smoke test
+        run: |
+          ctprep make-phantom --out /tmp/phantom
+          ctprep spacing /tmp/phantom
+          ctprep run --ct /tmp/phantom/CT --seg /tmp/phantom/SEG --case phantom \
+            --params configs/radiomics_ct.yaml --out /tmp/out --spacing 1.5 --interp bspline --clip-min -1024 --clip-max 3071
+          test -s /tmp/out/phantom/features.csv

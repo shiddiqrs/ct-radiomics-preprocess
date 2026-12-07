@@ -11,7 +11,7 @@ It was written around NSCLC-Radiomics (the "Lung1" collection on TCIA) but nothi
 
 ## Why it exists
 
-Voxel size and slice thickness change radiomic feature values, and different scanners and protocols produce different voxel sizes. The IBSI recommends interpolating to isotropic voxels before computing texture features, so images from different cohorts can be compared (Zwanenburg et al., 2020; IBSI reference manual, "Image processing"). Experimental work on CT phantoms and patient scans has shown the dependence on slice thickness, pixel size and scanner (Mackin et al., 2015; Zhao et al., 2016; Shafiq-ul-Hassan et al., 2017). Before pooling several datasets it is worth looking at how their spacings differ, which is what `ctprep spacing` is for. Resampling does not remove all acquisition effects. It only puts the voxel grid on common ground.
+Voxel size and slice thickness change radiomic feature values, and different scanners and protocols produce different voxel sizes. The IBSI recommends interpolating to isotropic voxels before computing texture features, so images from different cohorts can be compared (Zwanenburg et al., 2020; IBSI reference manual, "Image processing"). Several studies have looked at how CT feature values move with the scanner (Mackin et al., 2015), with reconstruction settings including slice thickness and kernel in same-day repeat lung scans (Zhao et al., 2016), and with slice thickness and pixel size in phantom scans (Shafiq-ul-Hassan et al., 2017). Before pooling several datasets it is worth looking at how their spacings differ, which is what `ctprep spacing` is for. Resampling does not remove all acquisition effects. It only puts the voxel grid on common ground.
 
 ## Install
 
@@ -24,7 +24,7 @@ python -m venv .venv && source .venv/bin/activate
 pip install -e ".[radiomics,plot,dev]"
 ```
 
-The `radiomics` extra installs PyRadiomics from a pinned commit of the upstream repository, and compiling it needs a C compiler and CMake. That is deliberate. When this was set up (December 2026), PyRadiomics 3.1.0 on PyPI had wheels only up to Python 3.9, and building its source package failed on Python 3.11 and 3.13. If you are on Python 3.9 or older with a working PyPI install, `pip install pyradiomics` also works with this code. Without the extra you can still run everything except feature extraction.
+The `radiomics` extra installs PyRadiomics from a pinned commit of the upstream repository, and compiling it needs a C compiler and CMake. That is deliberate. When this was set up (December 2026), PyRadiomics 3.1.0 on PyPI had wheels only up to Python 3.9, and building its source package failed on Python 3.11 and 3.13. If `pip install pyradiomics` works in your environment you can skip the extra. Without PyRadiomics you can still run everything except feature extraction.
 
 ## Try it without any data
 
@@ -41,7 +41,7 @@ ctprep run --ct /tmp/phantom/CT --seg /tmp/phantom/SEG --case phantom \
 NSCLC-Radiomics is public and needs no login. The images are CC BY-NC 3.0, so check that your use is non-commercial, and read the [TCIA data usage policy](https://www.cancerimagingarchive.net/data-usage-policies-and-restrictions/).
 
 ```bash
-# 1. download two patients (CT + RTSTRUCT + SEG, about 80 MB each) via the TCIA NBIA REST API
+# 1. download two patients (CT + RTSTRUCT + SEG, roughly 80 to 90 MB each) via the TCIA NBIA REST API
 ctprep download LUNG1-001 LUNG1-002 --out data/raw
 
 # 2. spacing report for what you have
@@ -87,7 +87,7 @@ Features are controlled by `configs/radiomics_ct.yaml` (bin width 25 HU, all sev
 - **Slice order** comes from `ImagePositionPatient` projected on the slice normal, not from file names or instance numbers.
 - **Missing slices.** If a series has gaps that are whole multiples of the nominal spacing, the volume is put on the regular grid and the missing slices are filled by linear interpolation, with a warning. TCIA lists LUNG1-014, -021 and -085 as having missing slices. LUNG1-014 is the one tried here: 87 files, sixteen 6 mm gaps near one end, 103 slices on the grid. Gaps that are not whole multiples raise an error instead of guessing.
 - **Target grid** follows the IBSI description: size is `ceil(n * s_in / s_out)` per axis and the new grid is centred on the old one. Voxels outside the original field of view get `--pad`.
-- **Interpolation.** Linear is the conservative option. Cubic B-spline can overshoot at air/bone edges, which is the reason for `--clip-min/--clip-max` after resampling. Clipping is applied after resampling for that reason.
+- **Interpolation.** Linear is the conservative option. Cubic B-spline can overshoot at air/bone edges, which is why `--clip-min/--clip-max` act on the resampled image.
 - **RTSTRUCT** contours are filled slice by slice in image index space, with pixel centres at integer coordinates and an even-odd rule, so an inner contour makes a hole. Contours that are not closed planar polygons or do not fall on a slice are skipped with a warning.
 - **DICOM-SEG** frames are placed using the referenced source image UID when present, and by position otherwise. Segment numbers are not stable between patients in Lung1 (the GTV is segment 1 for one patient and 2 for another), and the clinical name (`GTV-1`) sits in `SegmentDescription` while `SegmentLabel` holds a generic term (`Neoplasm, Primary`). So `--roi` is matched against the number, label and description.
 - **Mask resampling** with nearest neighbour keeps the mask binary, at the cost of a small change in volume. `provenance.json` records both volumes so you can see how large it is.
@@ -112,7 +112,11 @@ I ran the pipeline end to end on real public data and also test it automatically
 pytest
 ```
 
-GitHub Actions runs the same tests, plus a CLI smoke run, on Python 3.10 to 3.13 for every push.
+The same tests were also run from a clean virtual environment on Python 3.10, 3.11 and 3.12 (`pip install -e ".[radiomics,plot,dev]"` then `pytest`). Python 3.13 was not verified.
+
+### Continuous integration
+
+`ci/ci.yml` is a GitHub Actions workflow that does the install, `pytest` on the synthetic phantom, and a CLI smoke run on Python 3.10 to 3.12. It lives outside `.github/workflows/` only because the token used to create this repository could not push workflow files. Copy it to `.github/workflows/ci.yml` to switch it on. It has not run on GitHub yet.
 
 ## Limitations
 
