@@ -1,0 +1,19 @@
+{
+  "domain_auc": 0.9,
+  "perm_p": 0.000999000999000999,
+  "n_perm": 1000,
+  "fold_aucs": [
+    1.0,
+    1.0,
+    1.0,
+    1.0,
+    0.75
+  ],
+  "n_samples": 20,
+  "n_features": 107,
+  "classes": [
+    "A_native",
+    "B_simulated"
+  ],
+  "grouped": true
+}

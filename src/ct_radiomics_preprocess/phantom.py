@@ -19,7 +19,7 @@ CT_SOP = "1.2.840.10008.5.1.4.1.1.2"
 RTSTRUCT_SOP = "1.2.840.10008.5.1.4.1.1.481.3"
 
 
-def make_phantom_arrays(shape=(40, 96, 96), spacing=(3.0, 0.9, 0.9), seed=0, lesion_radius_mm=12.0):
+def make_phantom_arrays(shape=(40, 96, 96), spacing=(3.0, 0.9, 0.9), seed=0, lesion_radius_mm=12.0, texture=25.0):
     """Return (hu, lesion_bool) as (z, y, x) arrays. Spacing is (z, y, x) in mm."""
     rng = np.random.default_rng(seed)
     nz, ny, nx = shape
@@ -37,7 +37,7 @@ def make_phantom_arrays(shape=(40, 96, 96), spacing=(3.0, 0.9, 0.9), seed=0, les
     lesion = (x - 18.0) ** 2 + (y - 2.0) ** 2 + (z) ** 2 < lesion_radius_mm**2
     hu[lesion] = 30.0
     hu += rng.normal(0, 8.0, shape) * (hu > -900)
-    hu[lesion] += 25.0 * np.sin(x[lesion] / 3.0) * np.cos(y[lesion] / 3.0)
+    hu[lesion] += texture * np.sin(x[lesion] / 3.0) * np.cos(y[lesion] / 3.0)
     return np.round(hu).astype(np.int16), lesion
 
 
@@ -63,10 +63,10 @@ def _base_ds(modality, sop_class, study_uid, series_uid, patient_id, frame_uid):
 
 
 def write_phantom(out_dir, patient_id="PHANTOM-001", shape=(40, 96, 96), spacing=(3.0, 0.9, 0.9),
-                  with_seg=True, seed=0):
+                  with_seg=True, seed=0, lesion_radius_mm=12.0, texture=25.0):
     """Write ``out_dir/{CT,RTSTRUCT,SEG}`` and return the three paths (SEG may be None)."""
     out = Path(out_dir)
-    hu, lesion = make_phantom_arrays(shape, spacing, seed)
+    hu, lesion = make_phantom_arrays(shape, spacing, seed, lesion_radius_mm, texture)
     nz, ny, nx = shape
     sz, sy, sx = spacing
     study, series, frame = generate_uid(), generate_uid(), generate_uid()

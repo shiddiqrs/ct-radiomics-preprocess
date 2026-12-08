@@ -31,3 +31,6 @@ jobs:
           ctprep run --ct /tmp/phantom/CT --seg /tmp/phantom/SEG --case phantom \
             --params configs/radiomics_ct.yaml --out /tmp/out --spacing 1.5 --interp bspline --clip-min -1024 --clip-max 3071
           test -s /tmp/out/phantom/features.csv
+          ctprep make-phantom --out /tmp/cases --cases 5
+          ctprep audit --root /tmp/cases --params configs/radiomics_ct.yaml --out /tmp/audit --n-chain 3 --n-perm 50 --jobs 2
+          test -s /tmp/audit/report.html

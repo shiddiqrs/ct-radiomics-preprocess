@@ -1,0 +1,42 @@
+{
+  "perturb": {
+    "base_spacing": 1.0,
+    "spacings": [
+      1.5,
+      2.0
+    ],
+    "rotations_deg": [
+      -10.0,
+      10.0
+    ],
+    "translation_frac": 0.5,
+    "noise_sigma": null,
+    "volume_changes": [
+      -0.1,
+      0.1
+    ],
+    "contour_random": true,
+    "contour_sigma_mm": 3.0,
+    "contour_amp_mm": 1.0,
+    "n_chain": 8,
+    "chain_max_rot_deg": 15.0,
+    "chain_max_volume_change": 0.1,
+    "interpolator": "linear",
+    "pad_value": -1024.0,
+    "hu_clip": [
+      -1024.0,
+      3071.0
+    ],
+    "margin_mm": 25.0,
+    "seed": 0
+  },
+  "icc_form": "1,1",
+  "robust_lower_bound": 0.9,
+  "roi_names": [
+    "GTV-1"
+  ],
+  "prefer_seg": false,
+  "simulate_thickness_mm": 6.0,
+  "jobs": 1,
+  "n_perm": 1000
+}

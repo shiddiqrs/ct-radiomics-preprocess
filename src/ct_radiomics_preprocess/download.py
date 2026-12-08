@@ -11,6 +11,8 @@ import zipfile
 from pathlib import Path
 
 import requests
+from requests.adapters import HTTPAdapter
+from urllib3.util.retry import Retry
 
 log = logging.getLogger(__name__)
 
@@ -18,8 +20,19 @@ BASE = "https://services.cancerimagingarchive.net/nbia-api/services/v1"
 COLLECTION = "NSCLC-Radiomics"
 
 
+def _session() -> requests.Session:
+    s = requests.Session()
+    retry = Retry(total=5, backoff_factor=2, status_forcelist=(429, 500, 502, 503, 504),
+                  allowed_methods=("GET",))
+    s.mount("https://", HTTPAdapter(max_retries=retry))
+    return s
+
+
+_S = _session()
+
+
 def list_series(patient_id: str, collection: str = COLLECTION) -> list[dict]:
-    r = requests.get(
+    r = _S.get(
         f"{BASE}/getSeries",
         params={"Collection": collection, "PatientID": patient_id, "format": "json"},
         timeout=60,
@@ -29,12 +42,22 @@ def list_series(patient_id: str, collection: str = COLLECTION) -> list[dict]:
 
 
 def download_series(series_uid: str, dest: Path) -> int:
-    dest.mkdir(parents=True, exist_ok=True)
-    r = requests.get(f"{BASE}/getImage", params={"SeriesInstanceUID": series_uid}, timeout=600)
+    """Download one series and unpack it into ``dest``. The files land in a
+    ``.partial`` folder first, so an interrupted download is not mistaken for
+    a complete one next time."""
+    import shutil
+
+    dest.parent.mkdir(parents=True, exist_ok=True)
+    tmp = dest.with_name(dest.name + ".partial")
+    shutil.rmtree(tmp, ignore_errors=True)
+    r = _S.get(f"{BASE}/getImage", params={"SeriesInstanceUID": series_uid}, timeout=600)
     r.raise_for_status()
     with zipfile.ZipFile(io.BytesIO(r.content)) as z:
-        z.extractall(dest)
-        return len(z.namelist())
+        z.extractall(tmp)
+        n = len(z.namelist())
+    shutil.rmtree(dest, ignore_errors=True)
+    tmp.rename(dest)
+    return n
 
 
 def download_patient(patient_id: str, out_dir: str | Path, modalities=("CT", "RTSTRUCT", "SEG")) -> Path:
@@ -44,6 +67,10 @@ def download_patient(patient_id: str, out_dir: str | Path, modalities=("CT", "RT
     if not series:
         raise RuntimeError(f"no series found for {patient_id} in {COLLECTION}")
     for s in series:
+        dest = root / s["Modality"]
+        if dest.exists() and any(dest.iterdir()):
+            log.info("%s %s already present, skipped", patient_id, s["Modality"])
+            continue
         n = download_series(s["SeriesInstanceUID"], root / s["Modality"])
         log.info("%s %s: %d files", patient_id, s["Modality"], n)
     return root

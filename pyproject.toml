@@ -4,8 +4,8 @@ build-backend = "setuptools.build_meta"
 
 [project]
 name = "ct-radiomics-preprocess"
-version = "0.1.0"
-description = "DICOM CT + RTSTRUCT/SEG to NIfTI, isotropic resampling and PyRadiomics extraction for lung CT"
+version = "0.2.0"
+description = "Radiomics feature reliability audit for CT: perturbation robustness (ICC), resampling sensitivity, acquisition-shift probe, plus DICOM-to-NIfTI preprocessing and PyRadiomics extraction"
 readme = "README.md"
 license = { text = "MIT" }
 requires-python = ">=3.10"
@@ -15,6 +15,10 @@ dependencies = [
     "pydicom>=2.4",
     "PyYAML>=6.0",
     "requests>=2.28",
+    "scipy>=1.10",
+    "pandas>=1.5",
+    "scikit-learn>=1.2",
+    "matplotlib>=3.6",
 ]
 
 [project.optional-dependencies]
@@ -23,7 +27,7 @@ dependencies = [
 radiomics = [
     "pyradiomics @ git+https://github.com/AIM-Harvard/pyradiomics.git@8ed579383b44806651c463d5e691f3b2b57522ab",
 ]
-plot = ["matplotlib>=3.6"]
+plot = []  # kept for compatibility; matplotlib is now a core dependency
 dev = ["pytest>=7", "highdicom>=0.22"]
 
 [project.scripts]
