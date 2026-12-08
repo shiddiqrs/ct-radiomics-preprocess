@@ -1,6 +1,6 @@
 # ct-radiomics-preprocess
 
-Before you build a model on radiomic features, it helps to know which of them you can trust. This tool takes a set of CT scans with tumour contours and asks three questions:
+Before you build a model on radiomic features, it helps to know which of them hold up. This tool takes a set of CT scans with tumour contours and asks three questions:
 
 1. **Does the feature survive small, plausible changes?** It perturbs every scan (resampling, rotation, sub-voxel shifts, added noise, a slightly larger or smaller contour, a randomised contour) and measures agreement with an intraclass correlation coefficient. The approach follows Zwanenburg et al. (2019).
 2. **Does it change with voxel size?** Resampling to other spacings is kept as its own test, because that is where differences between scanners and protocols usually come in.
